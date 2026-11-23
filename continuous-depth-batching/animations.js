@@ -247,6 +247,64 @@
     document.querySelector('.component-controls').hidden = false;
   }
 
+  // Result cards alternate between a key number and its plot, starting with the number.
+  // A first click pins the current view; further clicks switch views.
+  function resultToggles() {
+    const figures = Array.from(document.querySelectorAll('[data-stat-toggle]'));
+    if (!figures.length) return;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const duration = { stat: 7000, plot: 7000 };
+    let view = motion.matches ? 'plot' : 'stat';
+    let visible = !('IntersectionObserver' in window);
+    let timer = null;
+
+    function schedule() {
+      clearTimeout(timer);
+      timer = null;
+      const auto = figures.filter(figure => !figure.dataset.pinned);
+      if (!auto.length || !visible || document.hidden || motion.matches) return;
+      timer = setTimeout(() => {
+        view = view === 'stat' ? 'plot' : 'stat';
+        auto.forEach(figure => { figure.dataset.view = view; });
+        schedule();
+      }, duration[view]);
+    }
+
+    function activate(figure) {
+      if (figure.dataset.pinned) figure.dataset.view = figure.dataset.view === 'stat' ? 'plot' : 'stat';
+      else figure.dataset.pinned = 'true';
+      schedule();
+    }
+
+    figures.forEach(figure => {
+      figure.dataset.view = view;
+      if (motion.matches) figure.dataset.pinned = 'true';
+      figure.tabIndex = 0;
+      figure.setAttribute('role', 'button');
+      figure.title = 'Click to hold this view, click again to switch';
+      figure.addEventListener('click', () => activate(figure));
+      figure.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        activate(figure);
+      });
+    });
+    document.addEventListener('visibilitychange', schedule);
+    motion.addEventListener('change', () => {
+      if (motion.matches) figures.forEach(figure => { figure.dataset.pinned = 'true'; });
+      schedule();
+    });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(entries => {
+        visible = entries[0].isIntersecting;
+        schedule();
+      }, { rootMargin: '-10% 0px -10% 0px' }).observe(figures[0].closest('.result-cards'));
+    } else {
+      schedule();
+    }
+  }
+
   componentPreviews();
   decoding();
+  resultToggles();
 })();

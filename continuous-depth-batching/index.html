@@ -363,11 +363,14 @@ The result of 12 multiplied by 5 is **60**.</pre>
             Our CDB implementation solves the batching problem posed by variable-depth forward passes.
             CDB with refill is near-optimal for fully looped models and can realize up to 99% of the speedup available from early exits.
           </p>
-          <figure class="result-plot" aria-describedby="throughput-description">
-            <picture>
-              <source media="(prefers-color-scheme: dark)" srcset="static/images/throughput-ouro-dark.svg" />
-              <img src="static/images/throughput-ouro.svg" width="320" height="250" loading="lazy" alt="Ouro 1.4B: refill stays close to the estimated maximum, with about 1.5× throughput across batch sizes 16 to 512. Without refill, throughput rises from about 1.25× to 1.42×." />
-            </picture>
+          <figure class="result-plot" data-stat-toggle aria-describedby="throughput-description">
+            <div class="result-view">
+              <div class="result-stat"><strong>~99%</strong><span>of the maximum speedup<br />realized on Ouro</span></div>
+              <picture>
+                <source media="(prefers-color-scheme: dark)" srcset="static/images/throughput-ouro-dark.svg" />
+                <img src="static/images/throughput-ouro.svg" width="320" height="250" loading="lazy" alt="Ouro 1.4B: refill stays close to the estimated maximum, with about 1.5× throughput across batch sizes 8 to 512. Without refill, throughput rises from about 1.2× to 1.47×." />
+              </picture>
+            </div>
             <figcaption>Refill helps most at small batch sizes.</figcaption>
           </figure>
         </article>
@@ -376,11 +379,14 @@ The result of 12 multiplied by 5 is **60**.</pre>
           <p>
             Our results offer concrete guidance for designing looped models that benefit even more from depth-adaptive inference: cheap prelude and coda, lookahead exit decisions, and memory-efficient KV cache support.
           </p>
-          <figure class="result-plot" aria-describedby="throughput-description">
-            <picture>
-              <source media="(prefers-color-scheme: dark)" srcset="static/images/throughput-huginn-dark.svg" />
-              <img src="static/images/throughput-huginn.svg" width="320" height="250" loading="lazy" alt="Huginn 3.5B: refill and no-refill converge at larger batches, reaching about 1.4× throughput at batch size 512, below the estimated maximum." />
-            </picture>
+          <figure class="result-plot" data-stat-toggle aria-describedby="throughput-description">
+            <div class="result-view">
+              <div class="result-stat"><strong>82–96%</strong><span>of the maximum speedup<br />realized on Huginn</span></div>
+              <picture>
+                <source media="(prefers-color-scheme: dark)" srcset="static/images/throughput-huginn-dark.svg" />
+                <img src="static/images/throughput-huginn.svg" width="320" height="250" loading="lazy" alt="Huginn 3.5B: without refill is faster at small batch sizes, and both modes converge at larger batches, reaching about 1.44× throughput at batch size 512, below the estimated maximum of about 1.48×." />
+              </picture>
+            </div>
             <figcaption>Huginn's costly prelude and coda slow refill.</figcaption>
           </figure>
         </article>
@@ -391,12 +397,15 @@ The result of 12 multiplied by 5 is **60**.</pre>
             However, early-exits and KV cache sharing affect accuracy.
             Meaningful speedups require models like Ouro that provide enough early exits at the desired accuracy.
           </p>
-          <figure class="result-plot">
-            <picture>
-              <source media="(prefers-color-scheme: dark)" srcset="static/images/accuracy-depth-ouro-dark.svg" />
-              <img src="static/images/accuracy-depth-ouro.svg" width="320" height="250" loading="lazy" alt="Ouro 1.4B GSM8K accuracy versus mean loop steps. Depth-adaptive decoding retains high accuracy down to about 2.5 mean loop steps and outperforms fixed-depth decoding at comparable mean depths." />
-            </picture>
-            <figcaption>High accuracy until ~2.5 mean loop steps.</figcaption>
+          <figure class="result-plot" data-stat-toggle>
+            <div class="result-view">
+              <div class="result-stat"><strong>1.28×</strong><span>throughput on Ouro, within ~1 point<br />of full-depth accuracy</span></div>
+              <picture>
+                <source media="(prefers-color-scheme: dark)" srcset="static/images/accuracy-throughput-ouro-dark.svg" />
+                <img src="static/images/accuracy-throughput-ouro.svg" width="320" height="250" loading="lazy" alt="Ouro 1.4B GSM8K accuracy versus throughput speedup. Depth-adaptive decoding with CDB reaches 1.28× throughput at 77.4% accuracy and 1.54× at 73.2%, compared with 78.5% at full depth, and lies above fixed-depth decoding at 3 and 2 loop steps." />
+              </picture>
+            </div>
+            <figcaption>CDB improves on fixed-depth decoding.</figcaption>
           </figure>
         </article>
       </div>
