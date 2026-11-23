@@ -14,6 +14,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏥</text></svg>" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css" />
 <link rel="stylesheet" href="../assets/project-pages/styles.css" />
+<link rel="stylesheet" href="mne.css" />
 </head>
 <body>
 
@@ -23,7 +24,7 @@
 
   <div class="chapter opening-chapter">
     <section class="hero">
-      <h1>MIMIC-Note-Extract</h1>
+      <h1>MIMIC Note Extract</h1>
       <h2>A Large-Scale Structured Dataset Extracted from MIMIC-IV-Note Discharge Summaries</h2>
       <p class="venue">✨ ML4H 2026 · Oral Spotlight ✨</p>
       <div class="authors">
@@ -113,8 +114,276 @@
       </div>
     </section>
 
-    <a class="paper-link chapter-link" href="#BibTeX">See how it works <span aria-hidden="true">↓</span></a>
+    <a class="paper-link chapter-link" href="#problem">See how it works <span aria-hidden="true">↓</span></a>
   </div>
+
+  <section id="problem" class="chapter" aria-labelledby="problem-title">
+    <h3 class="section-title" id="problem-title">Problem: MIMIC lacks tables for key patient data</h3>
+    <div class="chapter-content">
+      <p class="chapter-explanation">
+        MIMIC is one of the most widely used public hospital datasets for machine learning on electronic health records.
+        Its structured tables record events such as laboratory tests, prescriptions, and billing codes.
+        However, clinically important information, such as allergies, medical history, and examination findings, has no dedicated table.
+      </p>
+      <ul class="key-figures problem-figures" aria-label="Dedicated tables in MIMIC">
+        <li class="key-figure"><strong>0</strong><span>Allergy tables</span></li>
+        <li class="key-figure"><strong>0</strong><span>Medical history tables</span></li>
+        <li class="key-figure"><strong>0</strong><span>Exam finding tables</span></li>
+      </ul>
+      <p class="figure-note">
+        Existing tables hold coded data and recorded events.
+        Many findings are hidden in discharge summaries.
+      </p>
+      <div class="paper-cta">
+        <a class="paper-link" href="https://mimic.mit.edu">Background on MIMIC <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section id="extraction" class="chapter" aria-labelledby="extraction-title">
+    <h3 class="section-title" id="extraction-title">Extracting structured tables from discharge summaries</h3>
+    <div class="chapter-content">
+      <p class="chapter-explanation">
+        We add substantial new patient information, extracted from free-text discharge summaries, to MIMIC's tables.
+        We split discharge summaries into 16 sections and extract their content into 16 structured tables.
+        Simple sections are parsed with regex rules, complex sections with schema-guided LLMs, and a hybrid mode falls back to the LLM when rules fail.
+        The new tables are indexed by the same admission identifiers (<code>hadm_id</code>) as the original MIMIC tables.
+      </p>
+    </div>
+    <figure class="demo-figure extract-demo" id="extract-demo" aria-describedby="extract-description">
+      <div class="demo-toolbar">
+        <ul class="method-legend" aria-label="Extraction method per section">
+          <li><span class="method-badge method-rule">Rule</span>deterministic parsing</li>
+          <li><span class="method-badge method-hybrid">Hybrid</span>rules with LLM fallback</li>
+          <li><span class="method-badge method-llm">LLM</span>schema-guided generation</li>
+        </ul>
+        <div class="component-controls" hidden>
+          <button type="button" data-demo-toggle aria-controls="extract-demo">Pause</button>
+          <button type="button" data-demo-replay aria-controls="extract-demo">Replay</button>
+        </div>
+      </div>
+      <div class="extract-body">
+        <div class="extract-col">
+          <p class="extract-steps"><span class="extract-step" data-step="1"><span class="step-num">1</span>Raw discharge summary</span><span class="extract-step" data-step="2"><span class="step-num">2</span>Split into sections</span></p>
+          <div class="note-text">
+<div><b>Name:</b> <span class="redact">___</span>   <b>Unit No:</b> <span class="redact">___</span>
+<b>Admission Date:</b> <span class="redact">___</span></div>
+<div class="mark method-rule" style="--i: 0"><b>Service:</b> MEDICINE</div>
+<div class="mark method-hybrid" style="--i: 1"><b>Allergies:</b>
+Bactrim / Percocet</div>
+<div class="mark method-llm" style="--i: 2"><b>Past Medical History:</b>
+- HTN, HLD
+- DM2 (A1c 8.1% <span class="redact">___</span>), on insulin
+- CAD s/p CABG x3 <span class="redact">___</span>, h/o NSTEMI
+-afib on coumadin
+CKD stage III (bl Cr 1.8-2.1)
+PSH: s/p R TKR <span class="redact">___</span>, CCY
+<b>Social History:</b> <span class="redact">___</span>
+<b>Family History:</b>
+Father - MI in 50s. Mother DM2.</div>
+<div class="mark method-llm" style="--i: 3"><b>Physical Exam:</b>
+ADMISSION EXAM
+VS - 98.6 140/85 88 18 96% RA
+Gen: NAD  CV: RRR, no m/r/g
+Lungs: crackles at bases bilaterally</div>
+          </div>
+        </div>
+        <div class="extract-arrow" aria-hidden="true">→</div>
+        <div class="extract-col">
+          <p class="extract-steps"><span class="extract-step" data-step="3"><span class="step-num">3</span>Extract to structured tables</span></p>
+          <div class="out-tables">
+            <div class="out-table method-rule" style="--i: 0">
+              <div class="block-head"><code>services</code><span class="method-badge">Rule</span></div>
+              <table>
+                <thead><tr><th class="key-col">hadm_id</th><th>service</th></tr></thead>
+                <tbody><tr><td class="key-col">24581963</td><td>MEDICINE</td></tr></tbody>
+              </table>
+            </div>
+            <div class="out-table method-hybrid" style="--i: 1">
+              <div class="block-head"><code>allergies</code><span class="method-badge">Hybrid</span></div>
+              <table>
+                <thead><tr><th class="key-col">hadm_id</th><th>title</th><th>title_std</th></tr></thead>
+                <tbody>
+                  <tr><td class="key-col">24581963</td><td>Bactrim</td><td>sulfamethoxazole-trimethoprim</td></tr>
+                  <tr><td class="key-col">24581963</td><td>Percocet</td><td>oxycodone-acetaminophen</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="out-table method-llm" style="--i: 2">
+              <div class="block-head"><code>past_medical_history</code><span class="method-badge">LLM</span></div>
+              <table>
+                <thead><tr><th class="key-col">hadm_id</th><th>concept_name</th><th>category</th><th>temporal</th><th>subject</th></tr></thead>
+                <tbody>
+                  <tr><td class="key-col">24581963</td><td>HTN</td><td>CONDITION</td><td></td><td>PATIENT</td></tr>
+                  <tr><td class="key-col">24581963</td><td>DM2 on insulin</td><td>CONDITION</td><td>CURRENT</td><td>PATIENT</td></tr>
+                  <tr><td class="key-col">24581963</td><td>CABG x3</td><td>INTERVENTION</td><td>PAST</td><td>PATIENT</td></tr>
+                  <tr><td class="key-col">24581963</td><td>afib on coumadin</td><td>CONDITION</td><td>CURRENT</td><td>PATIENT</td></tr>
+                  <tr><td class="key-col">24581963</td><td>R TKR</td><td>INTERVENTION</td><td>PAST</td><td>PATIENT</td></tr>
+                  <tr><td class="key-col">24581963</td><td>MI</td><td>CONDITION</td><td></td><td>FAMILY</td></tr>
+                  <tr class="more-rows"><td colspan="5">…</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="out-table method-llm" style="--i: 3">
+              <div class="block-head"><code>physical_exam_vitals</code><span class="method-badge">LLM</span></div>
+              <table>
+                <thead><tr><th class="key-col">hadm_id</th><th>timepoint</th><th>T</th><th>HR</th><th>SBP</th><th>DBP</th><th>RR</th><th>SpO2</th></tr></thead>
+                <tbody><tr><td class="key-col">24581963</td><td>ADMISSION</td><td>98.6</td><td>88</td><td>140</td><td>85</td><td>18</td><td>96</td></tr></tbody>
+              </table>
+              <div class="block-head"><code>physical_exam_systems</code><span class="method-badge">LLM</span></div>
+              <table>
+                <thead><tr><th class="key-col">hadm_id</th><th>timepoint</th><th>system</th><th>status</th><th>findings</th></tr></thead>
+                <tbody>
+                  <tr><td class="key-col">24581963</td><td>ADMISSION</td><td>GENERAL</td><td>NORMAL</td><td></td></tr>
+                  <tr><td class="key-col">24581963</td><td>ADMISSION</td><td>CV</td><td>NORMAL</td><td></td></tr>
+                  <tr><td class="key-col">24581963</td><td>ADMISSION</td><td>RESP</td><td>ABNORMAL</td><td class="wrap">crackles at bases bilaterally</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption id="extract-description">
+        A synthetic example showing four of the 16 extracted sections.
+      </figcaption>
+    </figure>
+  </section>
+
+  <section id="dataset" class="chapter" aria-labelledby="dataset-title">
+    <h3 class="section-title" id="dataset-title">The dataset: MIMIC Note Extract</h3>
+    <div class="chapter-content">
+      <p class="chapter-explanation">
+        The dataset covers the 300,720 MIMIC-IV-Note discharge summaries that passed quality filtering.
+        Medical doctors validated the LLM-extracted sections, with an accuracy above 92%.
+        The new tables support many downstream studies, for example on reported drug allergies and antibiotic prescribing, medication reconciliation at cohort scale, or risk adjustment with documented functional status.
+        They also provide rich patient context for training and evaluating machine learning models and LLMs.
+      </p>
+      <ul class="key-figures dataset-figures" aria-label="MIMIC Note Extract in numbers">
+        <li class="key-figure"><strong data-count="300" data-suffix="k">300k</strong><span>Admissions</span></li>
+        <li class="key-figure"><strong data-count="16">16</strong><span>New tables</span></li>
+        <li class="key-figure"><strong data-count="92" data-prefix="&gt;" data-suffix="%">&gt;92%</strong><span>Accuracy, validated by doctors</span></li>
+      </ul>
+      <p class="figure-note">
+        For example: allergies, chief complaint, medication lists, physical exams, pertinent findings like ECGs, and medical history.
+      </p>
+      <div class="paper-cta">
+        <a class="paper-link" href="https://doi.org/10.13026/cq50-rd11">Get the data on PhysioNet <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section id="benchmark" class="chapter" aria-labelledby="benchmark-title">
+    <h3 class="section-title" id="benchmark-title">Benchmarking agents in clinical decision-making</h3>
+    <div class="chapter-content">
+      <p class="chapter-explanation">
+        As a first application of MNE, we build a benchmark in which an LLM agent needs to diagnose a patient, just as a real doctor would.
+        The agent receives the patient's chief complaint and then works up the case step by step: it reads the patient's record, examines the patient, and orders lab tests, imaging, and other studies.
+        Each request returns only what was asked for, so the agent must decide which evidence matters and when it has seen enough to make a diagnosis.
+      </p>
+    </div>
+    <figure class="demo-figure agent-demo" id="agent-demo" aria-describedby="agent-description">
+      <div class="demo-toolbar">
+        <ul class="source-legend" aria-label="Data source of each tool">
+          <li><span class="source-swatch source-mne" aria-hidden="true"></span>from MIMIC Note Extract</li>
+          <li><span class="source-swatch source-mimic" aria-hidden="true"></span>from MIMIC</li>
+          <li><span class="source-swatch source-both" aria-hidden="true"></span>from both</li>
+        </ul>
+        <div class="component-controls" hidden>
+          <button type="button" data-demo-toggle aria-controls="agent-demo">Pause</button>
+          <button type="button" data-demo-replay aria-controls="agent-demo">Replay</button>
+        </div>
+      </div>
+      <div class="agent-flow">
+        <div class="agent-end agent-patient">
+          <span class="agent-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="3.3"/><path d="M5.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5"/></svg></span>
+          <strong>Patient presentation</strong>
+          <span>72-year-old male<br />Chief complaint: dyspnea</span>
+        </div>
+        <div class="flow-arrow" aria-hidden="true">→</div>
+        <div class="agent-loop">
+          <div class="agent-core">
+            <span class="agent-icon agent-robot"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="2.5"/><circle cx="9.6" cy="13" r="1.4"/><circle cx="14.4" cy="13" r="1.4"/><path d="M9.5 16.4h5"/><path d="M12 8V5.2"/><circle cx="12" cy="4" r="1.3"/><path d="M5 12.5H3.2M20.8 12.5H19"/></svg></span>
+            <strong>LLM agent</strong>
+            <div class="agent-wires" aria-hidden="true">
+              <span class="wire wire-call">tool call →</span>
+              <span class="wire wire-result">← result</span>
+            </div>
+          </div>
+          <div class="agent-tools">
+            <div class="tool source-mne tool-wide" data-tool="record">
+              <span class="agent-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4.5"/></svg></span>
+              <div><strong>Patient record</strong><span>conditions · interventions · family history · allergies · admission medications · …</span></div>
+              <span class="tool-request" data-tool-request></span>
+            </div>
+            <div class="tool source-mne" data-tool="exam">
+              <span class="agent-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v5a4.5 4.5 0 0 0 9 0V3"/><path d="M3.6 3H5M13 3h1.4"/><path d="M9.5 12.5v2a5.5 5.5 0 0 0 5.5 5.5 4 4 0 0 0 4-4v-2.1"/><circle cx="19" cy="11" r="2.2"/></svg></span>
+              <div><strong>Physical exam</strong><span>vital signs · cardiopulmonary · abdominal · neurologic · …</span></div>
+              <span class="tool-request" data-tool-request></span>
+            </div>
+            <div class="tool source-mne" data-tool="study">
+              <span class="agent-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2-5 3 11 2.5-7 1.5 3h6"/></svg></span>
+              <div><strong>Clinical studies</strong><span>ECG · echocardiogram · cardiac cath · endoscopy · …</span></div>
+              <span class="tool-request" data-tool-request></span>
+            </div>
+            <div class="tool source-mimic" data-tool="lab">
+              <span class="agent-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6.3L5.6 18a2 2 0 0 0 1.8 3h9.2a2 2 0 0 0 1.8-3L14 9.3V3"/><path d="M7.6 14h8.8"/></svg></span>
+              <div><strong>Laboratory</strong><span>CBC · metabolic panel · liver function · single tests · …</span></div>
+              <span class="tool-request" data-tool-request></span>
+            </div>
+            <div class="tool source-both" data-tool="imaging">
+              <span class="agent-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3" width="15" height="18" rx="2"/><path d="M12 5.5v13"/><path d="M12 8.2c1.9 0 3.3.8 4.3 2M12 11.4c1.5 0 2.7.6 3.5 1.6M12 8.2c-1.9 0-3.3.8-4.3 2M12 11.4c-1.5 0-2.7.6-3.5 1.6"/></svg></span>
+              <div><strong>Imaging</strong><span>region × modality: chest radiograph · abdomen CT · …</span></div>
+              <span class="tool-request" data-tool-request></span>
+            </div>
+          </div>
+        </div>
+        <div class="flow-arrow" aria-hidden="true">→</div>
+        <div class="agent-end agent-diagnosis">
+          <span class="agent-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16.5" rx="2"/><rect x="9" y="2.6" width="6" height="3.4" rx="1.2"/><path d="M8.6 13.3l2.3 2.3 4.7-4.7"/></svg></span>
+          <strong>Diagnosis</strong>
+          <span class="diagnosis-answer">Heart failure exacerbation</span>
+        </div>
+      </div>
+      <ol class="agent-trace" aria-label="Tool calls of the example case">
+        <li data-tool="record" data-request="conditions">
+          <span class="trace-call">Patient record <code>conditions</code></span>
+          <span class="trace-result">HTN · HLD · DM2 · CAD · AFib · CKD stage III</span>
+        </li>
+        <li data-tool="exam" data-request="cardiopulmonary">
+          <span class="trace-call">Physical exam <code>cardiopulmonary</code></span>
+          <span class="trace-result">Abnormal: crackles at bases bilaterally</span>
+        </li>
+        <li data-tool="lab" data-request="NT-proBNP">
+          <span class="trace-call">Laboratory <code>NT-proBNP</code></span>
+          <span class="trace-result">(Blood) NTproBNP: 4120 pg/mL | RR: [0, 353]</span>
+        </li>
+        <li data-tool="imaging" data-request="chest radiograph">
+          <span class="trace-call">Imaging <code>chest radiograph</code></span>
+          <span class="trace-result">Bilateral pleural effusions with mild pulmonary edema</span>
+        </li>
+        <li data-tool="study" data-request="cardiac cath" class="trace-missing">
+          <span class="trace-call">Clinical studies <code>cardiac cath</code></span>
+          <span class="trace-result">Not available: no cardiac catheterization was performed for this patient</span>
+        </li>
+        <li data-tool="study" data-request="echocardiogram">
+          <span class="trace-call">Clinical studies <code>echocardiogram</code></span>
+          <span class="trace-result">LVEF 30% with global hypokinesis</span>
+        </li>
+      </ol>
+      <figcaption id="agent-description">
+        A synthetic example case.
+      </figcaption>
+    </figure>
+    <div class="chapter-content">
+      <div class="benchmark-takeaway">
+        <p class="takeaway-figure">10,000 cases and 19 pathologies</p>
+        <p class="takeaway-text">Much simpler to build, with finer-grained access to patient data.</p>
+      </div>
+      <div class="paper-cta">
+        <a class="paper-link" href="https://github.com/kschwethelm/agentic-cdm-benchmark">Run the benchmark <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+  </section>
 
   <section id="BibTeX" class="chapter" aria-labelledby="citation-title">
     <h3 class="section-title" id="citation-title">Citation</h3>
@@ -152,6 +421,7 @@
 </main>
 
 <script defer src="../assets/project-pages/project.js"></script>
+<script defer src="mne.js"></script>
 
 </body>
 </html>
